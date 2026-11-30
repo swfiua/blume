@@ -952,7 +952,7 @@ class Spell:
 
         self.date_parse = date_parse = dateutil.parser.parser().parse
         self.upcast = {None: int, int: float, float: date_parse, date_parse: str}
-        self.fill = {None: None, int: 0, float: 0.0, date_parse: None, str: ''}
+        self.fill = {None: None, int: 0, float: 0.0, date_parse: '19000101', str: ''}
 
         # how much data to look at to find casts
         self.sniff = 10
@@ -979,7 +979,6 @@ class Spell:
 
         upcasts = set()
         for ix, row in enumerate(data[-sniff:]):
-            if verbose: print(ix)
             for key in keys:
                 value = row[key].strip()
                 if value:
@@ -994,6 +993,7 @@ class Spell:
         for key in keys:
             if key not in upcasts:
                 if verbose: print(key, 'never upcast')
+                casts[key] = str
                     
         # look for a (first) date key - probably should looke
         # for all dates, really we are looking for an index here
@@ -1029,7 +1029,7 @@ class Spell:
                 try:
                     result[key] = cast(value)
                 except:
-                    if verbose: print('cannot cast', key, value)
+                    if verbose: print('cannot cast', key, cast, value)
                     raise
             yield result
 
