@@ -512,10 +512,10 @@ class Axe:
 
         return bbox
 
-    def get(self, clear=True):
+    async def get_axe(self, clear=True):
         """ Return a fresh axis """
         try:
-            ax =  TheMagicRoundAbout.get_nowait()
+            ax =  await TheMagicRoundAbout.get()
         except asyncio.queues.QueueEmpty:
             return self
 
@@ -1648,6 +1648,7 @@ class TableCounts:
         ynorms = (grid[1].T / (sum(grid[1].T)+1)).T
 
         ax = await tmra.get()
+        ax.clear()
         extent = (minx, maxx, miny, maxy)
 
         cmap = random_colour()
@@ -1664,7 +1665,7 @@ class TableCounts:
         ax.show()
         axes['xnorms'] = ax
 
-        ax = await tmra.get()
+        ax = await ax.get_axe()
         ax.imshow(ynorms,
                   origin='lower',
                   aspect='auto',
@@ -1674,7 +1675,7 @@ class TableCounts:
         ax.show()
         axes['ynorms'] = ax
 
-        ax = await tmra.get()
+        ax = await ax.get_axe()
         ax.set_title(f'{title}')
         img = ax.imshow(grid[1],
                    origin='lower',
@@ -1682,12 +1683,13 @@ class TableCounts:
                    extent=extent,
                    cmap=cmap)
         ax.show()
+        axes['nonorm'] = ax
+
         if self.colorbar:
             ax = await ax.show_colorbar(img)
 
             ax.set_title(f'{title} colormap')
-            
-        axes['nonorm'] = ax
+            ax.show()
 
         # see what a grid sample looks like
         csize = width * height
@@ -1697,7 +1699,7 @@ class TableCounts:
         
         if sum(weights):
             sample = random.choices(choices, weights=weights, k=1566)
-            ax = await tmra.get()
+            ax = await ax.get_axe()
 
             xinc = (maxx - minx) / width
             yinc = (maxy - miny) / height
@@ -2536,10 +2538,12 @@ def describe(array, nquants=4, drop_none=True):
     if drop_none:
         array = [x for x in array if x is not None]
 
-    if len(array) < 2: return
+    nn = len(array)
+    if nn < 2: return
 
     try:
         results = dict(
+            n=nn,
             mean=statistics.mean(array),
             stdev=statistics.stdev(array),
             minimum=min(array),
